@@ -14,6 +14,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 
 import hei.school.domain.GradeRules;
+import hei.school.domain.LatePenaltyPolicy;
 import hei.school.domain.SubmissionWindow;
 import hei.school.infrastructure.SubmissionWindowMapper;
 
@@ -22,9 +23,11 @@ import hei.school.infrastructure.SubmissionWindowMapper;
 public class TranscriptService {
 
     private final StudentRepository studentRepository;
+    private final LatePenaltyPolicy penaltyPolicy;
 
-    public TranscriptService(StudentRepository studentRepository) {
+    public TranscriptService(StudentRepository studentRepository, LatePenaltyPolicy penaltyPolicy) {
         this.studentRepository = studentRepository;
+        this.penaltyPolicy = penaltyPolicy;
     }
 
     public Map<String, Object> build(long studentId) {
@@ -69,7 +72,7 @@ public class TranscriptService {
                 } else {
                     BigDecimal raw = (BigDecimal) row.get("raw_points");
                     BigDecimal max = (BigDecimal) row.get("max_points");
-                    BigDecimal grade = GradeRules.penalizedGrade(raw, max, window, submittedAt);
+                    BigDecimal grade = GradeRules.penalizedGrade(raw, max, window, submittedAt, penaltyPolicy);
                     line.put("status", "CORRIGÉ");
                     line.put("grade", grade);
                     line.put("feedback", row.get("feedback"));

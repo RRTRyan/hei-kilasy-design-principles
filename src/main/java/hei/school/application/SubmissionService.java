@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import hei.school.Exercise;
 import hei.school.domain.GradeRules;
+import hei.school.domain.LatePenaltyPolicy;
 import hei.school.domain.SubmissionWindow;
 import hei.school.infrastructure.SubmissionWindowMapper;
 
@@ -22,13 +23,16 @@ public class SubmissionService {
     private final StudentRepository studentRepository;
     private final SubmissionRepository submissionRepository;
     private final GradeNotifications gradeNotifications;
+    private final LatePenaltyPolicy penaltyPolicy;
 
     public SubmissionService(ExerciseRepository exerciseRepository, StudentRepository studentRepository,
-                             SubmissionRepository submissionRepository, GradeNotifications gradeNotifications) {
+                             SubmissionRepository submissionRepository, GradeNotifications gradeNotifications,
+                             LatePenaltyPolicy penaltyPolicy) {
         this.exerciseRepository = exerciseRepository;
         this.studentRepository = studentRepository;
         this.submissionRepository = submissionRepository;
         this.gradeNotifications = gradeNotifications;
+        this.penaltyPolicy = penaltyPolicy;
     }
 
     public SubmitResult submit(long exerciseId, long studentId, String content, String repoUrl) {
@@ -82,7 +86,7 @@ public class SubmissionService {
             BigDecimal raw = (BigDecimal) row.get("raw_points");
             BigDecimal max = (BigDecimal) row.get("max_points");
             result.put("rawPoints", raw.doubleValue());
-            result.put("grade", GradeRules.penalizedGrade(raw, max, window, submittedAt).doubleValue());
+            result.put("grade", GradeRules.penalizedGrade(raw, max, window, submittedAt, penaltyPolicy).doubleValue());
             result.put("feedback", row.get("feedback"));
         }
         return Optional.of(result);
@@ -105,7 +109,8 @@ public class SubmissionService {
         SubmissionWindow window = SubmissionWindowMapper.fromRow(row);
         LocalDateTime submittedAt = ((Timestamp) row.get("submitted_at")).toLocalDateTime();
         boolean late = window.isLate(submittedAt);
-        double grade = GradeRules.penalizedGrade(BigDecimal.valueOf(points), max, window, submittedAt).doubleValue();
+        double grade = GradeRules.penalizedGrade(BigDecimal.valueOf(points), max, window, submittedAt, penaltyPolicy)
+                .doubleValue();
 
         gradeNotifications.publish(new GradePublished((String) row.get("full_name"), (String) row.get("email"),
                 (String) row.get("phone"), (String) row.get("title"), grade, feedback));

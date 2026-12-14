@@ -11,21 +11,27 @@ import java.time.LocalDateTime;
 public final class GradeRules {
 
     private static final BigDecimal GRADE_SCALE = new BigDecimal("20");
-    private static final BigDecimal PENALTY_PER_DAY = new BigDecimal("0.10");
-    private static final BigDecimal MAX_PENALTY = new BigDecimal("0.50");
+    private static final LatePenaltyPolicy STANDARD_POLICY = new StandardPenaltyPolicy();
 
     private GradeRules() {
     }
 
-    /** -10 % per started day of delay, capped at -50 %. */
+    /** The standard penalty: -10 % per started day of delay, capped at -50 %. */
     public static BigDecimal penaltyRate(long daysLate) {
-        return PENALTY_PER_DAY.multiply(BigDecimal.valueOf(daysLate)).min(MAX_PENALTY);
+        return STANDARD_POLICY.penaltyRate(daysLate);
     }
 
     /** Grade out of 20 after the late penalty, rounded once (half up) to one decimal. */
     public static BigDecimal penalizedGrade(BigDecimal rawPoints, BigDecimal maxPoints,
                                             SubmissionWindow window, LocalDateTime submittedAt) {
-        BigDecimal kept = BigDecimal.ONE.subtract(penaltyRate(window.daysLate(submittedAt)));
+        return penalizedGrade(rawPoints, maxPoints, window, submittedAt, STANDARD_POLICY);
+    }
+
+    /** Same, with an explicit policy, so a different rule changes a bean and nothing else. */
+    public static BigDecimal penalizedGrade(BigDecimal rawPoints, BigDecimal maxPoints,
+                                            SubmissionWindow window, LocalDateTime submittedAt,
+                                            LatePenaltyPolicy policy) {
+        BigDecimal kept = BigDecimal.ONE.subtract(policy.penaltyRate(window.daysLate(submittedAt)));
         return rawPoints.multiply(GRADE_SCALE).multiply(kept).divide(maxPoints, 1, RoundingMode.HALF_UP);
     }
 }

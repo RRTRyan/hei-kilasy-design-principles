@@ -17,7 +17,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import hei.school.application.GradeExportService;
+import hei.school.domain.StandardPenaltyPolicy;
+import hei.school.infrastructure.CsvGradeExporter;
 import hei.school.infrastructure.JdbcSubmissionRepository;
 
 class CsvExportTest {
@@ -32,8 +33,8 @@ class CsvExportTest {
     void setUp() {
         jdbc = new StubJdbc();
         CsvExport controller = new CsvExport();
-        ReflectionTestUtils.setField(controller, "gradeExportService",
-                new GradeExportService(new JdbcSubmissionRepository(StubJdbc.template(jdbc))));
+        ReflectionTestUtils.setField(controller, "gradeExporter", new CsvGradeExporter(
+                new JdbcSubmissionRepository(StubJdbc.template(jdbc)), new StandardPenaltyPolicy()));
         mvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 

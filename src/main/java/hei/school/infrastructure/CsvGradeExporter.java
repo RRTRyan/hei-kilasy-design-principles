@@ -1,4 +1,4 @@
-package hei.school.application;
+package hei.school.infrastructure;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -6,22 +6,37 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
+import hei.school.application.GradeExporter;
+import hei.school.application.SubmissionRepository;
 import hei.school.domain.GradeRules;
+import hei.school.domain.LatePenaltyPolicy;
 import hei.school.domain.SubmissionWindow;
-import hei.school.infrastructure.SubmissionWindowMapper;
 
-/** Produces the grades export for the registrar's office (opened in Excel, semicolon separator). */
-@Service
-public class GradeExportService {
+/** Adapter: semicolon CSV for the registrar's office, opened in Excel. */
+@Component
+public class CsvGradeExporter implements GradeExporter {
 
     private final SubmissionRepository submissionRepository;
+    private final LatePenaltyPolicy penaltyPolicy;
 
-    public GradeExportService(SubmissionRepository submissionRepository) {
+    public CsvGradeExporter(SubmissionRepository submissionRepository, LatePenaltyPolicy penaltyPolicy) {
         this.submissionRepository = submissionRepository;
+        this.penaltyPolicy = penaltyPolicy;
     }
 
+    @Override
+    public String contentType() {
+        return "text/csv; charset=UTF-8";
+    }
+
+    @Override
+    public String filename() {
+        return "notes-kilasy.csv";
+    }
+
+    @Override
     public String export() {
         List<Map<String, Object>> rows = submissionRepository.findAllForExport();
 
@@ -33,7 +48,7 @@ public class GradeExportService {
             String note = "";
             if (row.get("raw_points") != null) {
                 note = GradeRules.penalizedGrade((BigDecimal) row.get("raw_points"), (BigDecimal) row.get("max_points"),
-                        window, submittedAt).toPlainString().replace('.', ',');
+                        window, submittedAt, penaltyPolicy).toPlainString().replace('.', ',');
             }
             csv.append(row.get("reference")).append(';')
                     .append(row.get("full_name")).append(';')

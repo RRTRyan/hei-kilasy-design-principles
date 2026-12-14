@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import hei.school.application.GradeNotifications;
 import hei.school.application.SubmissionService;
+import hei.school.domain.StandardPenaltyPolicy;
 import hei.school.infrastructure.EmailGradeNotifier;
 import hei.school.infrastructure.JdbcExerciseRepository;
 import hei.school.infrastructure.JdbcStudentRepository;
@@ -51,7 +52,8 @@ class SubmissionControllerTest {
                 new JdbcExerciseRepository(jdbcTemplate),
                 new JdbcStudentRepository(jdbcTemplate),
                 new JdbcSubmissionRepository(jdbcTemplate),
-                new GradeNotifications(List.of(new EmailGradeNotifier(mailSender), new SmsLogGradeNotifier()))));
+                new GradeNotifications(List.of(new EmailGradeNotifier(mailSender), new SmsLogGradeNotifier())),
+                new StandardPenaltyPolicy()));
         mvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
