@@ -13,7 +13,7 @@ import hei.school.application.GradeNotifications;
 import hei.school.application.GradePublished;
 import hei.school.domain.GradeRules;
 import hei.school.domain.SubmissionWindow;
-import hei.school.infrastructure.JdbcExerciseRepository;
+import hei.school.infrastructure.SubmissionWindowMapper;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -104,7 +104,7 @@ public class SubmissionController {
             return ResponseEntity.status(404).body(Map.of("error", "Soumission introuvable"));
         }
         Map<String, Object> row = rows.get(0);
-        SubmissionWindow window = JdbcExerciseRepository.windowOf(row);
+        SubmissionWindow window = SubmissionWindowMapper.fromRow(row);
         LocalDateTime submittedAt = ((Timestamp) row.get("submitted_at")).toLocalDateTime();
 
         Map<String, Object> result = new HashMap<>();
@@ -150,7 +150,7 @@ public class SubmissionController {
         jdbcTemplate.update("UPDATE submission SET raw_points = ?, feedback = ?, graded_at = now() WHERE id = ?",
                 points, feedback, id);
 
-        SubmissionWindow window = JdbcExerciseRepository.windowOf(row);
+        SubmissionWindow window = SubmissionWindowMapper.fromRow(row);
         LocalDateTime submittedAt = ((Timestamp) row.get("submitted_at")).toLocalDateTime();
         boolean late = window.isLate(submittedAt);
         double grade = GradeRules.penalizedGrade(BigDecimal.valueOf(points), (BigDecimal) row.get("max_points"),

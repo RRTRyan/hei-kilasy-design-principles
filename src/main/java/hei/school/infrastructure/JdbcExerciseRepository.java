@@ -5,7 +5,6 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -14,7 +13,6 @@ import org.springframework.stereotype.Repository;
 
 import hei.school.Exercise;
 import hei.school.application.ExerciseRepository;
-import hei.school.domain.SubmissionWindow;
 
 /** Adapter: PostgreSQL through JDBC. The only place that maps an exercise row. */
 @Repository
@@ -38,12 +36,6 @@ public class JdbcExerciseRepository implements ExerciseRepository {
 
     public JdbcExerciseRepository(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
-    }
-
-    /** Builds the submission window from a row of a query that selects deadline and duration_minutes. */
-    public static SubmissionWindow windowOf(Map<String, Object> row) {
-        Date deadline = (Date) row.get("deadline");
-        return new SubmissionWindow(deadline == null ? null : deadline.toLocalDate(), (Integer) row.get("duration_minutes"));
     }
 
     @Override

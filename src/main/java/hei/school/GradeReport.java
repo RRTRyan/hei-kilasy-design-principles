@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 
 import hei.school.domain.GradeRules;
 import hei.school.domain.SubmissionWindow;
-import hei.school.infrastructure.JdbcExerciseRepository;
+import hei.school.infrastructure.SubmissionWindowMapper;
 
 /**
  * Grade transcript of a student.
@@ -46,7 +46,7 @@ public class GradeReport {
         int graded = 0;
         for (Map<String, Object> row : rows) {
             Map<String, Object> line = new LinkedHashMap<>();
-            SubmissionWindow window = JdbcExerciseRepository.windowOf(row);
+            SubmissionWindow window = SubmissionWindowMapper.fromRow(row);
             line.put("exercise", row.get("title"));
             line.put("deadline", window.deadline());
             if (window.isTimed()) {

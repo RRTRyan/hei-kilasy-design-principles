@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import hei.school.domain.GradeRules;
 import hei.school.domain.SubmissionWindow;
-import hei.school.infrastructure.JdbcExerciseRepository;
+import hei.school.infrastructure.SubmissionWindowMapper;
 
 /**
  * Grades export for the registrar's office (opened in Excel, semicolon separator).
@@ -35,7 +35,7 @@ public class CsvExport {
         StringBuilder csv = new StringBuilder();
         csv.append("reference;etudiant;email;promotion;exercice;echeance;soumis_le;en_retard;note_sur_20\n");
         for (Map<String, Object> row : rows) {
-            SubmissionWindow window = JdbcExerciseRepository.windowOf(row);
+            SubmissionWindow window = SubmissionWindowMapper.fromRow(row);
             LocalDateTime submittedAt = ((Timestamp) row.get("submitted_at")).toLocalDateTime();
             String note = "";
             if (row.get("raw_points") != null) {
