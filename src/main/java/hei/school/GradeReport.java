@@ -9,11 +9,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import hei.school.application.StudentRepository;
 import hei.school.domain.GradeRules;
 import hei.school.domain.SubmissionWindow;
 import hei.school.infrastructure.SubmissionWindowMapper;
@@ -25,21 +26,16 @@ import hei.school.infrastructure.SubmissionWindowMapper;
 public class GradeReport {
 
     @Autowired
-    private JdbcTemplate jdbcTemplate;
+    private StudentRepository studentRepository;
 
     public Map<String, Object> build(long studentId) {
-        List<Map<String, Object>> students = jdbcTemplate.queryForList("SELECT * FROM student WHERE id = ?", studentId);
-        if (students.isEmpty()) {
+        Optional<Map<String, Object>> found = studentRepository.findById(studentId);
+        if (found.isEmpty()) {
             return null;
         }
-        Map<String, Object> student = students.get(0);
+        Map<String, Object> student = found.get();
 
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT e.title, e.deadline, e.duration_minutes, e.max_points, s.id AS submission_id, s.submitted_at, s.raw_points, s.feedback, es.started_at "
-                        + "FROM exercise e LEFT JOIN submission s ON s.exercise_id = e.id AND s.student_id = ? "
-                        + "LEFT JOIN exercise_start es ON es.exercise_id = e.id AND es.student_id = ? "
-                        + "ORDER BY e.deadline",
-                studentId, studentId);
+        List<Map<String, Object>> rows = studentRepository.findTranscriptRows(studentId);
 
         List<Map<String, Object>> lines = new ArrayList<>();
         BigDecimal total = BigDecimal.ZERO;

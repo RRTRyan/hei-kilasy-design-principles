@@ -8,10 +8,10 @@ import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import hei.school.application.SubmissionRepository;
 import hei.school.domain.GradeRules;
 import hei.school.domain.SubmissionWindow;
 import hei.school.infrastructure.SubmissionWindowMapper;
@@ -23,14 +23,11 @@ import hei.school.infrastructure.SubmissionWindowMapper;
 public class CsvExport {
 
     @Autowired
-    private JdbcTemplate jdbcTemplate;
+    private SubmissionRepository submissionRepository;
 
     @GetMapping("/exports/grades.csv")
     public ResponseEntity<String> export() {
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT st.reference, st.full_name, st.email, st.cohort, e.title, e.deadline, e.duration_minutes, s.submitted_at, s.raw_points, e.max_points "
-                        + "FROM submission s JOIN student st ON st.id = s.student_id JOIN exercise e ON e.id = s.exercise_id "
-                        + "ORDER BY st.full_name, e.deadline");
+        List<Map<String, Object>> rows = submissionRepository.findAllForExport();
 
         StringBuilder csv = new StringBuilder();
         csv.append("reference;etudiant;email;promotion;exercice;echeance;soumis_le;en_retard;note_sur_20\n");

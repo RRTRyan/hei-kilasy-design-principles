@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import hei.school.application.ExerciseRepository;
+import hei.school.application.StudentRepository;
 
 @RestController
 public class ExerciseController {
@@ -25,7 +25,7 @@ public class ExerciseController {
     private ExerciseRepository exercises;
 
     @Autowired
-    private JdbcTemplate jdbcTemplate;
+    private StudentRepository students;
 
     @GetMapping("/exercises")
     public List<Exercise> list() {
@@ -106,7 +106,7 @@ public class ExerciseController {
         if (!found.get().window().isTimed()) {
             return ResponseEntity.badRequest().body(Map.of("error", "Cet exercice n'est pas minuté"));
         }
-        if (jdbcTemplate.queryForList("SELECT * FROM student WHERE id = ?", studentId).isEmpty()) {
+        if (!students.existsById(studentId)) {
             return ResponseEntity.status(404).body(Map.of("error", "Étudiant introuvable"));
         }
         Optional<LocalDateTime> alreadyStarted = exercises.findStart(id, studentId);

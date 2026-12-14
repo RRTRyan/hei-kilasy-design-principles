@@ -4,20 +4,11 @@ import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import hei.school.application.ExerciseRepository;
-import hei.school.application.GradeNotifications;
-import hei.school.application.GradePublished;
-import hei.school.domain.GradeRules;
-import hei.school.domain.SubmissionWindow;
-import hei.school.infrastructure.SubmissionWindowMapper;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,14 +16,26 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import hei.school.application.ExerciseRepository;
+import hei.school.application.GradeNotifications;
+import hei.school.application.GradePublished;
+import hei.school.application.StudentRepository;
+import hei.school.application.SubmissionRepository;
+import hei.school.domain.GradeRules;
+import hei.school.domain.SubmissionWindow;
+import hei.school.infrastructure.SubmissionWindowMapper;
+
 @RestController
 public class SubmissionController {
 
     @Autowired
-    private JdbcTemplate jdbcTemplate;
+    private ExerciseRepository exerciseRepository;
 
     @Autowired
-    private ExerciseRepository exerciseRepository;
+    private StudentRepository studentRepository;
+
+    @Autowired
+    private SubmissionRepository submissionRepository;
 
     @Autowired
     private GradeNotifications gradeNotifications;
@@ -56,13 +59,10 @@ public class SubmissionController {
         if (exercise.isEmpty()) {
             return ResponseEntity.status(404).body(Map.of("error", "Exercice introuvable"));
         }
-        List<Map<String, Object>> students = jdbcTemplate.queryForList("SELECT * FROM student WHERE id = ?", studentId);
-        if (students.isEmpty()) {
+        if (!studentRepository.existsById(studentId)) {
             return ResponseEntity.status(404).body(Map.of("error", "Étudiant introuvable"));
         }
-        Integer already = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM submission WHERE exercise_id = ? AND student_id = ?", Integer.class, id, studentId);
-        if (already != null && already > 0) {
+        if (submissionRepository.existsFor(id, studentId)) {
             return ResponseEntity.status(409).body(Map.of("error", "Cet étudiant a déjà soumis cet exercice"));
         }
 
@@ -82,10 +82,7 @@ public class SubmissionController {
         }
         boolean late = window.isLate(now);
 
-        jdbcTemplate.update(
-                "INSERT INTO submission (exercise_id, student_id, content, repo_url, submitted_at) VALUES (?, ?, ?, ?, ?)",
-                id, studentId, content, repoUrl, Timestamp.valueOf(now));
-        Long submissionId = jdbcTemplate.queryForObject("SELECT max(id) FROM submission", Long.class);
+        Long submissionId = submissionRepository.create(id, studentId, content, repoUrl, now);
 
         Map<String, Object> result = new HashMap<>();
         result.put("id", submissionId);
@@ -97,13 +94,11 @@ public class SubmissionController {
 
     @GetMapping("/submissions/{id}")
     public ResponseEntity<?> get(@PathVariable long id) {
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT s.*, e.title, e.deadline, e.duration_minutes, e.max_points FROM submission s JOIN exercise e ON e.id = s.exercise_id WHERE s.id = ?",
-                id);
-        if (rows.isEmpty()) {
+        Optional<Map<String, Object>> found = submissionRepository.findDetailById(id);
+        if (found.isEmpty()) {
             return ResponseEntity.status(404).body(Map.of("error", "Soumission introuvable"));
         }
-        Map<String, Object> row = rows.get(0);
+        Map<String, Object> row = found.get();
         SubmissionWindow window = SubmissionWindowMapper.fromRow(row);
         LocalDateTime submittedAt = ((Timestamp) row.get("submitted_at")).toLocalDateTime();
 
@@ -133,22 +128,17 @@ public class SubmissionController {
         double points = ((Number) body.get("points")).doubleValue();
         String feedback = (String) body.get("feedback");
 
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT s.*, e.title, e.deadline, e.duration_minutes, e.max_points, st.full_name, st.email, st.phone "
-                        + "FROM submission s JOIN exercise e ON e.id = s.exercise_id JOIN student st ON st.id = s.student_id "
-                        + "WHERE s.id = ?",
-                id);
-        if (rows.isEmpty()) {
+        Optional<Map<String, Object>> found = submissionRepository.findGradeContextById(id);
+        if (found.isEmpty()) {
             return ResponseEntity.status(404).body(Map.of("error", "Soumission introuvable"));
         }
-        Map<String, Object> row = rows.get(0);
+        Map<String, Object> row = found.get();
         double max = ((BigDecimal) row.get("max_points")).doubleValue();
         if (points < 0 || points > max) {
             return ResponseEntity.badRequest().body(Map.of("error", "Les points doivent être entre 0 et " + max));
         }
 
-        jdbcTemplate.update("UPDATE submission SET raw_points = ?, feedback = ?, graded_at = now() WHERE id = ?",
-                points, feedback, id);
+        submissionRepository.grade(id, points, feedback);
 
         SubmissionWindow window = SubmissionWindowMapper.fromRow(row);
         LocalDateTime submittedAt = ((Timestamp) row.get("submitted_at")).toLocalDateTime();
