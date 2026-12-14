@@ -15,26 +15,22 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import hei.school.application.ExerciseRepository;
-import hei.school.application.StudentRepository;
+import hei.school.application.ExerciseService;
 
 @RestController
 public class ExerciseController {
 
     @Autowired
-    private ExerciseRepository exercises;
-
-    @Autowired
-    private StudentRepository students;
+    private ExerciseService exerciseService;
 
     @GetMapping("/exercises")
     public List<Exercise> list() {
-        return exercises.findAll();
+        return exerciseService.list();
     }
 
     @GetMapping("/exercises/{id}")
     public ResponseEntity<?> get(@PathVariable long id) {
-        Optional<Exercise> found = exercises.findById(id);
+        Optional<Exercise> found = exerciseService.find(id);
         if (found.isEmpty()) {
             return ResponseEntity.status(404).body(Map.of("error", "Exercice introuvable"));
         }
@@ -81,7 +77,8 @@ public class ExerciseController {
             teacherId = ((Number) body.get("teacherId")).longValue();
         }
 
-        long id = exercises.create(teacherId, title, (String) body.get("description"), maxPoints, deadline, durationMinutes);
+        long id = exerciseService.create(teacherId, title, (String) body.get("description"), maxPoints,
+                deadline, durationMinutes);
 
         Map<String, Object> result = new HashMap<>();
         result.put("id", id);
@@ -89,7 +86,6 @@ public class ExerciseController {
         result.put("maxPoints", maxPoints);
         result.put("deadline", deadline);
         result.put("durationMinutes", durationMinutes);
-        System.out.println("Nouvel exercice créé : " + title + " (id " + id + ")");
         return ResponseEntity.status(201).body(result);
     }
 
@@ -99,27 +95,23 @@ public class ExerciseController {
             return ResponseEntity.badRequest().body(Map.of("error", "studentId est obligatoire"));
         }
         long studentId = ((Number) body.get("studentId")).longValue();
-        Optional<Exercise> found = exercises.findById(id);
-        if (found.isEmpty()) {
-            return ResponseEntity.status(404).body(Map.of("error", "Exercice introuvable"));
-        }
-        if (!found.get().window().isTimed()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Cet exercice n'est pas minuté"));
-        }
-        if (!students.existsById(studentId)) {
-            return ResponseEntity.status(404).body(Map.of("error", "Étudiant introuvable"));
-        }
-        Optional<LocalDateTime> alreadyStarted = exercises.findStart(id, studentId);
-        LocalDateTime startedAt = alreadyStarted.orElseGet(LocalDateTime::now);
-        if (alreadyStarted.isEmpty()) {
-            exercises.start(id, studentId, startedAt);
-        }
-        Map<String, Object> result = new HashMap<>();
-        result.put("exerciseId", id);
-        result.put("studentId", studentId);
-        result.put("startedAt", startedAt);
-        result.put("durationMinutes", found.get().getDurationMinutes());
-        result.put("endsAt", found.get().window().endsAt(startedAt));
-        return ResponseEntity.status(alreadyStarted.isEmpty() ? 201 : 200).body(result);
+
+        return switch (exerciseService.start(id, studentId)) {
+            case ExerciseService.StartResult.Started started -> {
+                Map<String, Object> result = new HashMap<>();
+                result.put("exerciseId", id);
+                result.put("studentId", studentId);
+                result.put("startedAt", started.startedAt());
+                result.put("durationMinutes", started.durationMinutes());
+                result.put("endsAt", started.startedAt().plusMinutes(started.durationMinutes()));
+                yield ResponseEntity.status(started.created() ? 201 : 200).body(result);
+            }
+            case ExerciseService.StartResult.ExerciseNotFound notFound -> ResponseEntity.status(404)
+                    .body(Map.of("error", "Exercice introuvable"));
+            case ExerciseService.StartResult.NotTimed notTimed -> ResponseEntity.badRequest()
+                    .body(Map.of("error", "Cet exercice n'est pas minuté"));
+            case ExerciseService.StartResult.StudentNotFound studentNotFound -> ResponseEntity.status(404)
+                    .body(Map.of("error", "Étudiant introuvable"));
+        };
     }
 }

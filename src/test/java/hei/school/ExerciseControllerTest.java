@@ -17,6 +17,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import hei.school.application.ExerciseService;
 import hei.school.infrastructure.JdbcExerciseRepository;
 import hei.school.infrastructure.JdbcStudentRepository;
 
@@ -30,8 +31,8 @@ class ExerciseControllerTest {
         jdbc = new StubJdbc();
         JdbcTemplate jdbcTemplate = StubJdbc.template(jdbc);
         ExerciseController controller = new ExerciseController();
-        ReflectionTestUtils.setField(controller, "exercises", new JdbcExerciseRepository(jdbcTemplate));
-        ReflectionTestUtils.setField(controller, "students", new JdbcStudentRepository(jdbcTemplate));
+        ReflectionTestUtils.setField(controller, "exerciseService", new ExerciseService(
+                new JdbcExerciseRepository(jdbcTemplate), new JdbcStudentRepository(jdbcTemplate)));
         mvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 

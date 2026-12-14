@@ -1,4 +1,4 @@
-package hei.school;
+package hei.school.application;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -11,22 +11,21 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
-import hei.school.application.StudentRepository;
 import hei.school.domain.GradeRules;
 import hei.school.domain.SubmissionWindow;
 import hei.school.infrastructure.SubmissionWindowMapper;
 
-/**
- * Grade transcript of a student.
- */
-@Component
-public class GradeReport {
+/** Grade transcript of a student. */
+@Service
+public class TranscriptService {
 
-    @Autowired
-    private StudentRepository studentRepository;
+    private final StudentRepository studentRepository;
+
+    public TranscriptService(StudentRepository studentRepository) {
+        this.studentRepository = studentRepository;
+    }
 
     public Map<String, Object> build(long studentId) {
         Optional<Map<String, Object>> found = studentRepository.findById(studentId);

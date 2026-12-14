@@ -9,25 +9,26 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
-import hei.school.application.StudentRepository;
+import hei.school.application.StudentService;
+import hei.school.application.TranscriptService;
 
 @RestController
 public class StudentController {
 
     @Autowired
-    private StudentRepository students;
+    private StudentService studentService;
 
     @Autowired
-    private GradeReport gradeReport;
+    private TranscriptService transcriptService;
 
     @GetMapping("/students")
     public List<Map<String, Object>> list() {
-        return students.findAll();
+        return studentService.list();
     }
 
     @GetMapping("/students/{id}/transcript")
     public ResponseEntity<?> transcript(@PathVariable long id) {
-        Map<String, Object> report = gradeReport.build(id);
+        Map<String, Object> report = transcriptService.build(id);
         if (report == null) {
             return ResponseEntity.status(404).body(Map.of("error", "Étudiant introuvable"));
         }

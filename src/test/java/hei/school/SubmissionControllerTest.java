@@ -28,6 +28,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import hei.school.application.GradeNotifications;
+import hei.school.application.SubmissionService;
 import hei.school.infrastructure.EmailGradeNotifier;
 import hei.school.infrastructure.JdbcExerciseRepository;
 import hei.school.infrastructure.JdbcStudentRepository;
@@ -46,11 +47,11 @@ class SubmissionControllerTest {
         mailSender = mock(JavaMailSender.class);
         JdbcTemplate jdbcTemplate = StubJdbc.template(jdbc);
         SubmissionController controller = new SubmissionController();
-        ReflectionTestUtils.setField(controller, "exerciseRepository", new JdbcExerciseRepository(jdbcTemplate));
-        ReflectionTestUtils.setField(controller, "studentRepository", new JdbcStudentRepository(jdbcTemplate));
-        ReflectionTestUtils.setField(controller, "submissionRepository", new JdbcSubmissionRepository(jdbcTemplate));
-        ReflectionTestUtils.setField(controller, "gradeNotifications", new GradeNotifications(
-                List.of(new EmailGradeNotifier(mailSender), new SmsLogGradeNotifier())));
+        ReflectionTestUtils.setField(controller, "submissionService", new SubmissionService(
+                new JdbcExerciseRepository(jdbcTemplate),
+                new JdbcStudentRepository(jdbcTemplate),
+                new JdbcSubmissionRepository(jdbcTemplate),
+                new GradeNotifications(List.of(new EmailGradeNotifier(mailSender), new SmsLogGradeNotifier()))));
         mvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
