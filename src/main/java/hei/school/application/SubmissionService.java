@@ -2,11 +2,13 @@ package hei.school.application;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import hei.school.Exercise;
 import hei.school.SubmissionDetailResponse;
@@ -24,17 +26,20 @@ public class SubmissionService {
     private final SubmissionRepository submissionRepository;
     private final GradeNotifications gradeNotifications;
     private final LatePenaltyPolicy penaltyPolicy;
+    private final Clock clock;
 
     public SubmissionService(ExerciseRepository exerciseRepository, StudentRepository studentRepository,
                              SubmissionRepository submissionRepository, GradeNotifications gradeNotifications,
-                             LatePenaltyPolicy penaltyPolicy) {
+                             LatePenaltyPolicy penaltyPolicy, Clock clock) {
         this.exerciseRepository = exerciseRepository;
         this.studentRepository = studentRepository;
         this.submissionRepository = submissionRepository;
         this.gradeNotifications = gradeNotifications;
         this.penaltyPolicy = penaltyPolicy;
+        this.clock = clock;
     }
 
+    @Transactional
     public SubmitResult submit(long exerciseId, long studentId, String content, String repoUrl) {
         Optional<Exercise> exercise = exerciseRepository.findById(exerciseId);
         if (exercise.isEmpty()) {
@@ -48,7 +53,7 @@ public class SubmissionService {
         }
 
         SubmissionWindow window = exercise.get().window();
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(clock);
         if (window.isTimed()) {
             Optional<LocalDateTime> startedAt = exerciseRepository.findStart(exerciseId, studentId);
             if (startedAt.isEmpty()) {

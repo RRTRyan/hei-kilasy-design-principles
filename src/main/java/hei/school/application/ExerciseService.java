@@ -1,10 +1,13 @@
 package hei.school.application;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import hei.school.Exercise;
@@ -13,12 +16,17 @@ import hei.school.Exercise;
 @Service
 public class ExerciseService {
 
+    private static final Logger log = LoggerFactory.getLogger(ExerciseService.class);
+
     private final ExerciseRepository exerciseRepository;
     private final StudentRepository studentRepository;
+    private final Clock clock;
 
-    public ExerciseService(ExerciseRepository exerciseRepository, StudentRepository studentRepository) {
+    public ExerciseService(ExerciseRepository exerciseRepository, StudentRepository studentRepository,
+                           Clock clock) {
         this.exerciseRepository = exerciseRepository;
         this.studentRepository = studentRepository;
+        this.clock = clock;
     }
 
     public List<Exercise> list() {
@@ -32,7 +40,7 @@ public class ExerciseService {
     public long create(long teacherId, String title, String description, double maxPoints,
                        LocalDate deadline, Integer durationMinutes) {
         long id = exerciseRepository.create(teacherId, title, description, maxPoints, deadline, durationMinutes);
-        System.out.println("Nouvel exercice créé : " + title + " (id " + id + ")");
+        log.info("Nouvel exercice créé : {} (id {})", title, id);
         return id;
     }
 
@@ -49,7 +57,7 @@ public class ExerciseService {
             return new StartResult.StudentNotFound();
         }
         Optional<LocalDateTime> alreadyStarted = exerciseRepository.findStart(exerciseId, studentId);
-        LocalDateTime startedAt = alreadyStarted.orElseGet(LocalDateTime::now);
+        LocalDateTime startedAt = alreadyStarted.orElseGet(() -> LocalDateTime.now(clock));
         if (alreadyStarted.isEmpty()) {
             exerciseRepository.start(exerciseId, studentId, startedAt);
         }

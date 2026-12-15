@@ -1,5 +1,7 @@
 package hei.school.infrastructure;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.annotation.Order;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -12,6 +14,8 @@ import hei.school.application.GradePublished;
 @Component
 @Order(1)
 public class EmailGradeNotifier implements GradeNotifier {
+
+    private static final Logger log = LoggerFactory.getLogger(EmailGradeNotifier.class);
 
     private final JavaMailSender mailSender;
 
@@ -34,7 +38,7 @@ public class EmailGradeNotifier implements GradeNotifier {
         text += "\nL'équipe Kilasy";
         message.setText(text);
         mailSender.send(message);
-        System.out.println("Email de note envoyé à " + event.email());
+        log.info("Email de note envoyé à {}", event.email());
     }
 
     @Override

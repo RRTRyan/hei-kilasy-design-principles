@@ -1,9 +1,9 @@
 package hei.school;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,8 +16,13 @@ import hei.school.application.ExerciseService;
 @RestController
 public class ExerciseController {
 
-    @Autowired
-    private ExerciseService exerciseService;
+    private final ExerciseService exerciseService;
+    private final Clock clock;
+
+    public ExerciseController(ExerciseService exerciseService, Clock clock) {
+        this.exerciseService = exerciseService;
+        this.clock = clock;
+    }
 
     @GetMapping("/exercises")
     public List<Exercise> list() {
@@ -47,7 +52,7 @@ public class ExerciseController {
             } catch (Exception ex) {
                 throw ApiException.badRequest("L'échéance doit être au format AAAA-MM-JJ");
             }
-            if (deadline.isBefore(LocalDate.now())) {
+            if (deadline.isBefore(LocalDate.now(clock))) {
                 throw ApiException.badRequest("L'échéance doit être dans le futur");
             }
         }

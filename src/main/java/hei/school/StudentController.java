@@ -2,7 +2,6 @@ package hei.school;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,11 +13,13 @@ import hei.school.application.TranscriptService;
 @RestController
 public class StudentController {
 
-    @Autowired
-    private StudentService studentService;
+    private final StudentService studentService;
+    private final TranscriptService transcriptService;
 
-    @Autowired
-    private TranscriptService transcriptService;
+    public StudentController(StudentService studentService, TranscriptService transcriptService) {
+        this.studentService = studentService;
+        this.transcriptService = transcriptService;
+    }
 
     @GetMapping("/students")
     public List<StudentSummary> list() {

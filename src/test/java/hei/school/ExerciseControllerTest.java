@@ -7,13 +7,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Clock;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -30,9 +30,9 @@ class ExerciseControllerTest {
     void setUp() {
         jdbc = new StubJdbc();
         JdbcTemplate jdbcTemplate = StubJdbc.template(jdbc);
-        ExerciseController controller = new ExerciseController();
-        ReflectionTestUtils.setField(controller, "exerciseService", new ExerciseService(
-                new JdbcExerciseRepository(jdbcTemplate), new JdbcStudentRepository(jdbcTemplate)));
+        Clock clock = Clock.systemDefaultZone();
+        ExerciseController controller = new ExerciseController(new ExerciseService(
+                new JdbcExerciseRepository(jdbcTemplate), new JdbcStudentRepository(jdbcTemplate), clock), clock);
         mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new ApiExceptionHandler()).build();
     }
 

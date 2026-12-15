@@ -13,7 +13,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -32,8 +31,7 @@ class CsvExportTest {
     @BeforeEach
     void setUp() {
         jdbc = new StubJdbc();
-        CsvExport controller = new CsvExport();
-        ReflectionTestUtils.setField(controller, "gradeExporter", new CsvGradeExporter(
+        CsvExport controller = new CsvExport(new CsvGradeExporter(
                 new JdbcSubmissionRepository(StubJdbc.template(jdbc)), new StandardPenaltyPolicy()));
         mvc = MockMvcBuilders.standaloneSetup(controller).build();
     }

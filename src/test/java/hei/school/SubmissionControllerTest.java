@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -23,7 +24,6 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -47,13 +47,13 @@ class SubmissionControllerTest {
         jdbc = new StubJdbc();
         mailSender = mock(JavaMailSender.class);
         JdbcTemplate jdbcTemplate = StubJdbc.template(jdbc);
-        SubmissionController controller = new SubmissionController();
-        ReflectionTestUtils.setField(controller, "submissionService", new SubmissionService(
+        SubmissionController controller = new SubmissionController(new SubmissionService(
                 new JdbcExerciseRepository(jdbcTemplate),
                 new JdbcStudentRepository(jdbcTemplate),
                 new JdbcSubmissionRepository(jdbcTemplate),
                 new GradeNotifications(List.of(new EmailGradeNotifier(mailSender), new SmsLogGradeNotifier())),
-                new StandardPenaltyPolicy()));
+                new StandardPenaltyPolicy(),
+                Clock.systemDefaultZone()));
         mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new ApiExceptionHandler()).build();
     }
 
@@ -161,7 +161,7 @@ class SubmissionControllerTest {
         stubExercise();
         stubStudentExists();
         jdbc.on("count(*)", 0);
-        jdbc.on("max(id)", 12L);
+        jdbc.on("RETURNING id", 12L);
 
         mvc.perform(post("/exercises/1/submissions").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"studentId\":2,\"content\":\"int main() {}\"}"))
@@ -179,7 +179,7 @@ class SubmissionControllerTest {
         stubExercise();
         stubStudentExists();
         jdbc.on("count(*)", 0);
-        jdbc.on("max(id)", 13L);
+        jdbc.on("RETURNING id", 13L);
 
         mvc.perform(post("/exercises/1/submissions").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"studentId\":2,\"repoUrl\":\"https://github.com/bob/tri\"}"))
@@ -194,7 +194,7 @@ class SubmissionControllerTest {
                 "deadline", StubJdbc.date("2020-01-01"), "duration_minutes", null)));
         stubStudentExists();
         jdbc.on("count(*)", 0);
-        jdbc.on("max(id)", 14L);
+        jdbc.on("RETURNING id", 14L);
 
         mvc.perform(post("/exercises/1/submissions").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"studentId\":2,\"content\":\"int main() {}\"}"))
@@ -212,7 +212,7 @@ class SubmissionControllerTest {
         jdbc.on("count(*)", 0);
         jdbc.on("SELECT started_at FROM exercise_start", List.of(StubJdbc.resultSet(
                 "started_at", StubJdbc.timestamp("2099-01-01 10:00:00"))));
-        jdbc.on("max(id)", 15L);
+        jdbc.on("RETURNING id", 15L);
 
         mvc.perform(post("/exercises/1/submissions").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"studentId\":2,\"content\":\"int main() {}\"}"))

@@ -6,13 +6,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -31,10 +31,9 @@ class StudentControllerTest {
         jdbc = new StubJdbc();
         JdbcTemplate jdbcTemplate = StubJdbc.template(jdbc);
         JdbcStudentRepository studentRepository = new JdbcStudentRepository(jdbcTemplate);
-        StudentController controller = new StudentController();
-        ReflectionTestUtils.setField(controller, "studentService", new StudentService(studentRepository));
-        ReflectionTestUtils.setField(controller, "transcriptService",
-                new TranscriptService(studentRepository, new StandardPenaltyPolicy()));
+        TranscriptService transcriptService = new TranscriptService(studentRepository,
+                new StandardPenaltyPolicy(), Clock.systemDefaultZone());
+        StudentController controller = new StudentController(new StudentService(studentRepository), transcriptService);
         mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new ApiExceptionHandler()).build();
     }
 

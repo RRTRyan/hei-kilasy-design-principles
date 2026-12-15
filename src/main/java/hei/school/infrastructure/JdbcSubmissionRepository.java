@@ -55,10 +55,10 @@ public class JdbcSubmissionRepository implements SubmissionRepository {
 
     @Override
     public long create(long exerciseId, long studentId, String content, String repoUrl, LocalDateTime submittedAt) {
-        jdbcTemplate.update(
-                "INSERT INTO submission (exercise_id, student_id, content, repo_url, submitted_at) VALUES (?, ?, ?, ?, ?)",
+        return jdbcTemplate.queryForObject(
+                "INSERT INTO submission (exercise_id, student_id, content, repo_url, submitted_at) VALUES (?, ?, ?, ?, ?) RETURNING id",
+                Long.class,
                 exerciseId, studentId, content, repoUrl, Timestamp.valueOf(submittedAt));
-        return jdbcTemplate.queryForObject("SELECT max(id) FROM submission", Long.class);
     }
 
     @Override

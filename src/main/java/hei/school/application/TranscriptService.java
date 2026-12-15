@@ -3,6 +3,7 @@ package hei.school.application;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Timestamp;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -26,10 +27,12 @@ public class TranscriptService {
 
     private final StudentRepository studentRepository;
     private final LatePenaltyPolicy penaltyPolicy;
+    private final Clock clock;
 
-    public TranscriptService(StudentRepository studentRepository, LatePenaltyPolicy penaltyPolicy) {
+    public TranscriptService(StudentRepository studentRepository, LatePenaltyPolicy penaltyPolicy, Clock clock) {
         this.studentRepository = studentRepository;
         this.penaltyPolicy = penaltyPolicy;
+        this.clock = clock;
     }
 
     public Optional<Transcript> build(long studentId) {
@@ -54,7 +57,7 @@ public class TranscriptService {
             String feedback = null;
 
             if (row.get("submission_id") == null) {
-                status = window.hasDeadline() && window.deadline().isBefore(LocalDate.now())
+                status = window.hasDeadline() && window.deadline().isBefore(LocalDate.now(clock))
                         ? "NON RENDU"
                         : "À RENDRE";
             } else {

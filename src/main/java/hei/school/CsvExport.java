@@ -1,6 +1,5 @@
 package hei.school;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -13,8 +12,11 @@ import hei.school.application.GradeExporter;
 @RestController
 public class CsvExport {
 
-    @Autowired
-    private GradeExporter gradeExporter;
+    private final GradeExporter gradeExporter;
+
+    public CsvExport(GradeExporter gradeExporter) {
+        this.gradeExporter = gradeExporter;
+    }
 
     @GetMapping("/exports/grades.csv")
     public ResponseEntity<String> export() {
