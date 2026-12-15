@@ -35,7 +35,7 @@ class StudentControllerTest {
         ReflectionTestUtils.setField(controller, "studentService", new StudentService(studentRepository));
         ReflectionTestUtils.setField(controller, "transcriptService",
                 new TranscriptService(studentRepository, new StandardPenaltyPolicy()));
-        mvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new ApiExceptionHandler()).build();
     }
 
     private void stubStudent() {

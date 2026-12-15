@@ -1,11 +1,8 @@
 package hei.school;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -29,39 +26,37 @@ public class ExerciseController {
     }
 
     @GetMapping("/exercises/{id}")
-    public ResponseEntity<?> get(@PathVariable long id) {
-        Optional<Exercise> found = exerciseService.find(id);
-        if (found.isEmpty()) {
-            return ResponseEntity.status(404).body(Map.of("error", "Exercice introuvable"));
-        }
-        return ResponseEntity.ok(found.get());
+    public ResponseEntity<Exercise> get(@PathVariable long id) {
+        return ResponseEntity.ok(exerciseService.find(id)
+                .orElseThrow(() -> ApiException.notFound("Exercice introuvable")));
     }
 
     @PostMapping("/exercises")
-    public ResponseEntity<?> create(@RequestBody Map<String, Object> body) {
+    public ResponseEntity<ExerciseCreatedResponse> create(@RequestBody Map<String, Object> body) {
         String title = (String) body.get("title");
         if (title == null || title.trim().isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Le titre est obligatoire"));
+            throw ApiException.badRequest("Le titre est obligatoire");
         }
         if (body.get("deadline") == null && body.get("durationMinutes") == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Il faut une échéance (format AAAA-MM-JJ), une durée en minutes, ou les deux"));
+            throw ApiException.badRequest(
+                    "Il faut une échéance (format AAAA-MM-JJ), une durée en minutes, ou les deux");
         }
         LocalDate deadline = null;
         if (body.get("deadline") != null) {
             try {
                 deadline = LocalDate.parse((String) body.get("deadline"));
             } catch (Exception ex) {
-                return ResponseEntity.badRequest().body(Map.of("error", "L'échéance doit être au format AAAA-MM-JJ"));
+                throw ApiException.badRequest("L'échéance doit être au format AAAA-MM-JJ");
             }
             if (deadline.isBefore(LocalDate.now())) {
-                return ResponseEntity.badRequest().body(Map.of("error", "L'échéance doit être dans le futur"));
+                throw ApiException.badRequest("L'échéance doit être dans le futur");
             }
         }
         Integer durationMinutes = null;
         if (body.get("durationMinutes") != null) {
             durationMinutes = ((Number) body.get("durationMinutes")).intValue();
             if (durationMinutes <= 0) {
-                return ResponseEntity.badRequest().body(Map.of("error", "La durée doit être positive"));
+                throw ApiException.badRequest("La durée doit être positive");
             }
         }
         double maxPoints = 20;
@@ -69,7 +64,7 @@ public class ExerciseController {
             maxPoints = ((Number) body.get("maxPoints")).doubleValue();
         }
         if (maxPoints <= 0) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Le barème doit être positif"));
+            throw ApiException.badRequest("Le barème doit être positif");
         }
         // TODO: get the logged-in teacher once authentication exists
         long teacherId = 1;
@@ -80,38 +75,28 @@ public class ExerciseController {
         long id = exerciseService.create(teacherId, title, (String) body.get("description"), maxPoints,
                 deadline, durationMinutes);
 
-        Map<String, Object> result = new HashMap<>();
-        result.put("id", id);
-        result.put("title", title);
-        result.put("maxPoints", maxPoints);
-        result.put("deadline", deadline);
-        result.put("durationMinutes", durationMinutes);
-        return ResponseEntity.status(201).body(result);
+        return ResponseEntity.status(201)
+                .body(new ExerciseCreatedResponse(id, title, maxPoints, deadline, durationMinutes));
     }
 
     @PostMapping("/exercises/{id}/start")
-    public ResponseEntity<?> start(@PathVariable long id, @RequestBody Map<String, Object> body) {
+    public ResponseEntity<StartResponse> start(@PathVariable long id, @RequestBody Map<String, Object> body) {
         if (body.get("studentId") == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "studentId est obligatoire"));
+            throw ApiException.badRequest("studentId est obligatoire");
         }
         long studentId = ((Number) body.get("studentId")).longValue();
 
         return switch (exerciseService.start(id, studentId)) {
-            case ExerciseService.StartResult.Started started -> {
-                Map<String, Object> result = new HashMap<>();
-                result.put("exerciseId", id);
-                result.put("studentId", studentId);
-                result.put("startedAt", started.startedAt());
-                result.put("durationMinutes", started.durationMinutes());
-                result.put("endsAt", started.startedAt().plusMinutes(started.durationMinutes()));
-                yield ResponseEntity.status(started.created() ? 201 : 200).body(result);
-            }
-            case ExerciseService.StartResult.ExerciseNotFound notFound -> ResponseEntity.status(404)
-                    .body(Map.of("error", "Exercice introuvable"));
-            case ExerciseService.StartResult.NotTimed notTimed -> ResponseEntity.badRequest()
-                    .body(Map.of("error", "Cet exercice n'est pas minuté"));
-            case ExerciseService.StartResult.StudentNotFound studentNotFound -> ResponseEntity.status(404)
-                    .body(Map.of("error", "Étudiant introuvable"));
+            case ExerciseService.StartResult.Started started -> ResponseEntity
+                    .status(started.created() ? 201 : 200)
+                    .body(new StartResponse(id, studentId, started.startedAt(), started.durationMinutes(),
+                            started.startedAt().plusMinutes(started.durationMinutes())));
+            case ExerciseService.StartResult.ExerciseNotFound notFound ->
+                    throw ApiException.notFound("Exercice introuvable");
+            case ExerciseService.StartResult.NotTimed notTimed ->
+                    throw ApiException.badRequest("Cet exercice n'est pas minuté");
+            case ExerciseService.StartResult.StudentNotFound notFound ->
+                    throw ApiException.notFound("Étudiant introuvable");
         };
     }
 }

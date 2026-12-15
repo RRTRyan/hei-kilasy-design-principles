@@ -27,11 +27,8 @@ public class StudentController {
     }
 
     @GetMapping("/students/{id}/transcript")
-    public ResponseEntity<?> transcript(@PathVariable long id) {
-        Map<String, Object> report = transcriptService.build(id);
-        if (report == null) {
-            return ResponseEntity.status(404).body(Map.of("error", "Étudiant introuvable"));
-        }
-        return ResponseEntity.ok(report);
+    public ResponseEntity<Transcript> transcript(@PathVariable long id) {
+        return ResponseEntity.ok(transcriptService.build(id)
+                .orElseThrow(() -> ApiException.notFound("Étudiant introuvable")));
     }
 }

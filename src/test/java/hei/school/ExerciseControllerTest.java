@@ -33,7 +33,7 @@ class ExerciseControllerTest {
         ExerciseController controller = new ExerciseController();
         ReflectionTestUtils.setField(controller, "exerciseService", new ExerciseService(
                 new JdbcExerciseRepository(jdbcTemplate), new JdbcStudentRepository(jdbcTemplate)));
-        mvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new ApiExceptionHandler()).build();
     }
 
     // --- POST /exercises ---

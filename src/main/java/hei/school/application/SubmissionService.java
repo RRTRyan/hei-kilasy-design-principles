@@ -3,13 +3,13 @@ package hei.school.application;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
 import hei.school.Exercise;
+import hei.school.SubmissionDetailResponse;
 import hei.school.domain.GradeRules;
 import hei.school.domain.LatePenaltyPolicy;
 import hei.school.domain.SubmissionWindow;
@@ -65,7 +65,7 @@ public class SubmissionService {
     }
 
     /** Submission detail, with the grade when the submission is graded. */
-    public Optional<Map<String, Object>> findDetail(long id) {
+    public Optional<SubmissionDetailResponse> findDetail(long id) {
         Optional<Map<String, Object>> found = submissionRepository.findDetailById(id);
         if (found.isEmpty()) {
             return Optional.empty();
@@ -74,22 +74,27 @@ public class SubmissionService {
         SubmissionWindow window = SubmissionWindowMapper.fromRow(row);
         LocalDateTime submittedAt = ((Timestamp) row.get("submitted_at")).toLocalDateTime();
 
-        Map<String, Object> result = new HashMap<>();
-        result.put("id", row.get("id"));
-        result.put("exercise", row.get("title"));
-        result.put("studentId", row.get("student_id"));
-        result.put("content", row.get("content"));
-        result.put("repoUrl", row.get("repo_url"));
-        result.put("submittedAt", submittedAt);
-        result.put("late", window.isLate(submittedAt));
+        Double rawPoints = null;
+        Double grade = null;
+        String feedback = null;
         if (row.get("raw_points") != null) {
             BigDecimal raw = (BigDecimal) row.get("raw_points");
             BigDecimal max = (BigDecimal) row.get("max_points");
-            result.put("rawPoints", raw.doubleValue());
-            result.put("grade", GradeRules.penalizedGrade(raw, max, window, submittedAt, penaltyPolicy).doubleValue());
-            result.put("feedback", row.get("feedback"));
+            rawPoints = raw.doubleValue();
+            grade = GradeRules.penalizedGrade(raw, max, window, submittedAt, penaltyPolicy).doubleValue();
+            feedback = (String) row.get("feedback");
         }
-        return Optional.of(result);
+        return Optional.of(new SubmissionDetailResponse(
+                ((Number) row.get("id")).longValue(),
+                (String) row.get("title"),
+                ((Number) row.get("student_id")).longValue(),
+                (String) row.get("content"),
+                (String) row.get("repo_url"),
+                submittedAt,
+                window.isLate(submittedAt),
+                rawPoints,
+                grade,
+                feedback));
     }
 
     public GradeResult grade(long id, double points, String feedback) {

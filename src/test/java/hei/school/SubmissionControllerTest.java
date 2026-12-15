@@ -54,7 +54,7 @@ class SubmissionControllerTest {
                 new JdbcSubmissionRepository(jdbcTemplate),
                 new GradeNotifications(List.of(new EmailGradeNotifier(mailSender), new SmsLogGradeNotifier())),
                 new StandardPenaltyPolicy()));
-        mvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new ApiExceptionHandler()).build();
     }
 
     private void stubExercise() {
