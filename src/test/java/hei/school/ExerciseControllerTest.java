@@ -17,9 +17,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import hei.school.application.ExerciseService;
+import hei.school.service.ExerciseService;
 import hei.school.infrastructure.JdbcExerciseRepository;
 import hei.school.infrastructure.JdbcStudentRepository;
+import hei.school.web.ApiExceptionHandler;
+import hei.school.web.ExerciseController;
 
 class ExerciseControllerTest {
 

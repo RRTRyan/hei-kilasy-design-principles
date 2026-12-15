@@ -5,8 +5,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
-import hei.school.application.GradeNotifier;
-import hei.school.application.GradePublished;
+import hei.school.service.GradeNotifier;
+import hei.school.service.GradePublished;
 
 /** Adapter: simulated SMS, written in the logs until the provider is chosen. */
 @Component

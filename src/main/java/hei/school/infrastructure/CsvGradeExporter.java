@@ -8,8 +8,9 @@ import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
-import hei.school.application.GradeExporter;
-import hei.school.application.SubmissionRepository;
+import hei.school.service.GradeExporter;
+import hei.school.repository.SubmissionRepository;
+import hei.school.repository.SubmissionWindowMapper;
 import hei.school.domain.GradeRules;
 import hei.school.domain.LatePenaltyPolicy;
 import hei.school.domain.SubmissionWindow;

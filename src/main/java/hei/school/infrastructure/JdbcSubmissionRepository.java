@@ -9,7 +9,7 @@ import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-import hei.school.application.SubmissionRepository;
+import hei.school.repository.SubmissionRepository;
 
 /** Adapter: PostgreSQL through JDBC. The only place that reads or writes submissions. */
 @Repository

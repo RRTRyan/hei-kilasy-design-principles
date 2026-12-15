@@ -16,10 +16,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import hei.school.application.StudentService;
-import hei.school.application.TranscriptService;
+import hei.school.service.StudentService;
+import hei.school.service.TranscriptService;
 import hei.school.domain.StandardPenaltyPolicy;
 import hei.school.infrastructure.JdbcStudentRepository;
+import hei.school.web.ApiExceptionHandler;
+import hei.school.web.StudentController;
 
 class StudentControllerTest {
 

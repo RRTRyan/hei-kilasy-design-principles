@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import hei.school.domain.StandardPenaltyPolicy;
 import hei.school.infrastructure.CsvGradeExporter;
 import hei.school.infrastructure.JdbcSubmissionRepository;
+import hei.school.web.CsvExport;
 
 class CsvExportTest {
 

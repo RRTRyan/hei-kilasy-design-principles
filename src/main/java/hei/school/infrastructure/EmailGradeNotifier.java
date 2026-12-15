@@ -7,8 +7,8 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
 
-import hei.school.application.GradeNotifier;
-import hei.school.application.GradePublished;
+import hei.school.service.GradeNotifier;
+import hei.school.service.GradePublished;
 
 /** Adapter: sends the grade by email (unchanged behavior, including the failure of the request). */
 @Component

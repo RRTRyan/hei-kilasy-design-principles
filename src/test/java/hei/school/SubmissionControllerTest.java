@@ -27,14 +27,16 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import hei.school.application.GradeNotifications;
-import hei.school.application.SubmissionService;
+import hei.school.service.GradeNotifications;
+import hei.school.service.SubmissionService;
 import hei.school.domain.StandardPenaltyPolicy;
 import hei.school.infrastructure.EmailGradeNotifier;
 import hei.school.infrastructure.JdbcExerciseRepository;
 import hei.school.infrastructure.JdbcStudentRepository;
 import hei.school.infrastructure.JdbcSubmissionRepository;
 import hei.school.infrastructure.SmsLogGradeNotifier;
+import hei.school.web.ApiExceptionHandler;
+import hei.school.web.SubmissionController;
 
 class SubmissionControllerTest {
 

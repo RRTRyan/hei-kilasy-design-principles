@@ -7,7 +7,7 @@ import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-import hei.school.application.StudentRepository;
+import hei.school.repository.StudentRepository;
 
 /** Adapter: PostgreSQL through JDBC. The only place that queries the student tables. */
 @Repository
