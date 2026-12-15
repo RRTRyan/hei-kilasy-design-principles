@@ -2,7 +2,6 @@ package hei.school;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -32,19 +31,19 @@ public class ExerciseController {
     }
 
     @PostMapping("/exercises")
-    public ResponseEntity<ExerciseCreatedResponse> create(@RequestBody Map<String, Object> body) {
-        String title = (String) body.get("title");
+    public ResponseEntity<ExerciseCreatedResponse> create(@RequestBody CreateExerciseRequest body) {
+        String title = body.title();
         if (title == null || title.trim().isEmpty()) {
             throw ApiException.badRequest("Le titre est obligatoire");
         }
-        if (body.get("deadline") == null && body.get("durationMinutes") == null) {
+        if (body.deadline() == null && body.durationMinutes() == null) {
             throw ApiException.badRequest(
                     "Il faut une échéance (format AAAA-MM-JJ), une durée en minutes, ou les deux");
         }
         LocalDate deadline = null;
-        if (body.get("deadline") != null) {
+        if (body.deadline() != null) {
             try {
-                deadline = LocalDate.parse((String) body.get("deadline"));
+                deadline = LocalDate.parse(body.deadline());
             } catch (Exception ex) {
                 throw ApiException.badRequest("L'échéance doit être au format AAAA-MM-JJ");
             }
@@ -52,27 +51,18 @@ public class ExerciseController {
                 throw ApiException.badRequest("L'échéance doit être dans le futur");
             }
         }
-        Integer durationMinutes = null;
-        if (body.get("durationMinutes") != null) {
-            durationMinutes = ((Number) body.get("durationMinutes")).intValue();
-            if (durationMinutes <= 0) {
-                throw ApiException.badRequest("La durée doit être positive");
-            }
+        Integer durationMinutes = body.durationMinutes();
+        if (durationMinutes != null && durationMinutes <= 0) {
+            throw ApiException.badRequest("La durée doit être positive");
         }
-        double maxPoints = 20;
-        if (body.get("maxPoints") != null) {
-            maxPoints = ((Number) body.get("maxPoints")).doubleValue();
-        }
+        double maxPoints = body.maxPoints() == null ? 20 : body.maxPoints();
         if (maxPoints <= 0) {
             throw ApiException.badRequest("Le barème doit être positif");
         }
         // TODO: get the logged-in teacher once authentication exists
-        long teacherId = 1;
-        if (body.get("teacherId") != null) {
-            teacherId = ((Number) body.get("teacherId")).longValue();
-        }
+        long teacherId = body.teacherId() == null ? 1 : body.teacherId();
 
-        long id = exerciseService.create(teacherId, title, (String) body.get("description"), maxPoints,
+        long id = exerciseService.create(teacherId, title, body.description(), maxPoints,
                 deadline, durationMinutes);
 
         return ResponseEntity.status(201)
@@ -80,11 +70,11 @@ public class ExerciseController {
     }
 
     @PostMapping("/exercises/{id}/start")
-    public ResponseEntity<StartResponse> start(@PathVariable long id, @RequestBody Map<String, Object> body) {
-        if (body.get("studentId") == null) {
+    public ResponseEntity<StartResponse> start(@PathVariable long id, @RequestBody StartExerciseRequest body) {
+        if (body.studentId() == null) {
             throw ApiException.badRequest("studentId est obligatoire");
         }
-        long studentId = ((Number) body.get("studentId")).longValue();
+        long studentId = body.studentId();
 
         return switch (exerciseService.start(id, studentId)) {
             case ExerciseService.StartResult.Started started -> ResponseEntity

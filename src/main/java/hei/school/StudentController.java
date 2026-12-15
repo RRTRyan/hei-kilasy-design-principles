@@ -1,7 +1,6 @@
 package hei.school;
 
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -22,7 +21,7 @@ public class StudentController {
     private TranscriptService transcriptService;
 
     @GetMapping("/students")
-    public List<Map<String, Object>> list() {
+    public List<StudentSummary> list() {
         return studentService.list();
     }
 

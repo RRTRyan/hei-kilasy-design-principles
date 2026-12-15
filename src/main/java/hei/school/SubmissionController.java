@@ -1,7 +1,5 @@
 package hei.school;
 
-import java.util.Map;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,13 +19,13 @@ public class SubmissionController {
 
     @PostMapping("/exercises/{id}/submissions")
     public ResponseEntity<SubmissionCreatedResponse> submit(@PathVariable long id,
-            @RequestBody Map<String, Object> body) {
-        if (body.get("studentId") == null) {
+            @RequestBody SubmitExerciseRequest body) {
+        if (body.studentId() == null) {
             throw ApiException.badRequest("studentId est obligatoire");
         }
-        long studentId = ((Number) body.get("studentId")).longValue();
-        String content = (String) body.get("content");
-        String repoUrl = (String) body.get("repoUrl");
+        long studentId = body.studentId();
+        String content = body.content();
+        String repoUrl = body.repoUrl();
         if ((content == null || content.isBlank()) && (repoUrl == null || repoUrl.isBlank())) {
             throw ApiException.badRequest("Il faut du code ou un lien vers un dépôt GitHub");
         }
@@ -62,12 +60,12 @@ public class SubmissionController {
     }
 
     @PutMapping("/submissions/{id}/grade")
-    public ResponseEntity<GradeResponse> grade(@PathVariable long id, @RequestBody Map<String, Object> body) {
-        if (body.get("points") == null) {
+    public ResponseEntity<GradeResponse> grade(@PathVariable long id, @RequestBody GradeSubmissionRequest body) {
+        if (body.points() == null) {
             throw ApiException.badRequest("points est obligatoire");
         }
-        double points = ((Number) body.get("points")).doubleValue();
-        String feedback = (String) body.get("feedback");
+        double points = body.points();
+        String feedback = body.feedback();
 
         return switch (submissionService.grade(id, points, feedback)) {
             case SubmissionService.GradeResult.Graded graded -> ResponseEntity.ok(
